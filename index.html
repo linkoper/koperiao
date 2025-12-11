@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta name="google-site-verification" content="-pho7_SV2IYu9RFTRLldKhxbABmBQJOGp7mWMaub3xo" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KoperCloud • Subida Inteligente de Archivos</title>
+  <link rel="icon" type="image/webp" href="https://nftadnvaynvsvgtlbcua.supabase.co/storage/v1/object/public/image/1765210065779_61775847.webp">
+  <link rel="apple-touch-icon" href="https://nftadnvaynvsvgtlbcua.supabase.co/storage/v1/object/public/image/1765210065779_61775847.webp">
+  <meta name="description" content="KoperCloud: Sube imágenes y vídeos de forma inteligente y rápida. Hasta 500 MB, enlaces seguros y galería personal. Almacenamiento en la nube gratuito y fácil de usar.">
+  <meta name="keywords" content="subir archivos, cloud storage, uploader imágenes, uploader vídeos, almacenamiento nube, enlaces directos, galería archivos">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Google AdSense (anuncios automáticos) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1169571001318275"
+     crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --accent: #a78bfa;
+      --success: #10b981;
+      --bg: #0f0f23;
+      --card: rgba(40, 40, 80, 0.92);
+      --text: #e0e7ff;
+      --text-light: #94a3b8;
+      --border: rgba(129, 140, 248, 0.3);
+      --shadow: 0 20px 60px rgba(99, 102, 241, 0.25);
+      --radius: 28px;
+      --transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #1e1b4b 0%, #0f0f23 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    canvas#particles {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 70px;
+    }
+    .logo {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(99,102,241,0.3);
+      animation: logoFloat 3s ease-in-out infinite;
+    }
+    @keyframes logoFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .logo img { width: 100%; height: 100%; object-fit: cover; }
+    h1 {
+      font-size: 5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -2px;
+    }
+    .subtitle {
+      color: rgba(255,255,255,0.8);
+      font-size: 1.4rem;
+      margin-top: 16px;
+    }
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 60px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 16px 40px;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 60px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .tab:hover { background: rgba(255,255,255,0.2); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(99,102,241,0.4);
+    }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.8s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius);
+      padding: 50px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .upload-area {
+      border: 4px dashed rgba(129, 140, 248, 0.4);
+      border-radius: var(--radius);
+      padding: 100px 40px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(129, 140, 248, 0.08);
+      transition: var(--transition);
+    }
+    .upload-area:hover, .upload-area.dragover {
+      border-color: var(--primary);
+      background: rgba(129,140,248,0.15);
+      transform: scale(1.02);
+    }
+    .upload-area i {
+      font-size: 5.5rem;
+      color: var(--primary);
+      margin-bottom: 24px;
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+    .upload-btn {
+      margin-top: 40px;
+      padding: 20px 80px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      border-radius: 60px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 15px 40px rgba(99,102,241,0.4);
+      transition: var(--transition);
+    }
+    .upload-btn:hover { transform: translateY(-10px) scale(1.05); }
+    .upload-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+    .status-message {
+      margin-top: 32px;
+      padding: 24px;
+      background: rgba(99,102,241,0.15);
+      border-radius: var(--radius);
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--primary-light);
+      display: none;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 0.8; } 50% { opacity: 1; } }
+    .progress-container {
+      margin-top: 32px;
+      height: 14px;
+      background: rgba(226,232,240,0.3);
+      border-radius: 7px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 7px;
+      transition: width 0.4s ease;
+    }
+    .result {
+      margin-top: 40px;
+      padding: 40px;
+      background: rgba(16, 185, 129, 0.15);
+      border-radius: var(--radius);
+      border: 2px solid rgba(16, 185, 129, 0.4);
+      text-align: center;
+      display: none;
+    }
+    .success-icon {
+      font-size: 4rem;
+      color: var(--success);
+      margin-bottom: 20px;
+    }
+    .url-output {
+      background: rgba(255,255,255,0.1);
+      padding: 20px;
+      border-radius: 16px;
+      font-family: monospace;
+      word-break: break-all;
+      margin: 20px 0;
+      font-size: 1.1rem;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 32px;
+      margin-top: 50px;
+    }
+    .file-card {
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+      background: var(--card);
+    }
+    .file-card:hover { transform: translateY(-16px); }
+    .file-card img, .file-card video {
+      width: 100%;
+      height: 260px;
+      object-fit: cover;
+      background: #1e1e3d;
+    }
+    .file-info {
+      padding: 24px;
+    }
+    .file-name { font-weight: 700; font-size: 1.2rem; margin-bottom: 8px; }
+    .file-meta { color: var(--text-light); }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 28px;
+      margin: 40px 0;
+    }
+    .stat-card {
+      background: var(--card);
+      padding: 36px;
+      border-radius: var(--radius);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .stat-value {
+      font-size: 3.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="container">
+  <header>
+    <div class="logo">
+      <img src="https://nftadnvaynvsvgtlbcua.supabase.co/storage/v1/object/public/image/1765210065779_61775847.webp" alt="KoperCloud Logo">
+    </div>
+    <h1>KoperCloud</h1>
+    <p class="subtitle">Subida inteligente • Imágenes y vídeos • Hasta 500 MB</p>
+  </header>
+  <div class="tabs">
+    <div class="tab active" data-section="upload">Subir archivo</div>
+    <div class="tab" data-section="my-files">Mis archivos</div>
+    <div class="tab" data-section="stats">Estadísticas</div>
+    <div class="tab" data-section="concept-map">Generador de mapas conceptuales</div>
+    <div class="tab" data-section="image-to-pdf">Imagen → PDF</div>
+    <div class="tab" data-section="word-to-pdf">Word a PDF</div>
+  </div>
+  <!-- Subir archivo -->
+  <div id="upload" class="section active">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:40px;font-size:2.8rem;color:var(--primary)">Subir archivo</h2>
+      <div class="upload-area" id="dropZone">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <h3>Arrastra tu archivo aquí</h3>
+        <p>Imágenes y vídeos • Hasta 500 MB</p>
+        <input type="file" id="fileInput" accept="image/*,video/*" style="display:none">
+        <p id="fileInfo" style="margin-top:24px;font-weight:700;color:var(--primary-light)"></p>
+      </div>
+      <button class="upload-btn" id="uploadBtn">Subir archivo</button>
+      <!-- Mensaje mientras genera -->
+      <div class="status-message" id="generatingMessage">
+        <i class="fas fa-spinner fa-spin" style="margin-right:10px"></i>
+        Generando tu enlace seguro...
+      </div>
+      <div class="progress-container" id="progress"><div class="progress-bar"></div></div>
+      <!-- Resultado con confetti -->
+      <div class="result" id="result">
+        <i class="fas fa-check-circle success-icon"></i>
+        <h3>¡Tu archivo está listo!</h3>
+        <div class="url-output" id="fileUrl"></div>
+        <button class="upload-btn" style="padding:16px 48px;font-size:1.2rem" id="copyBtn">Copiar enlace</button>
+      </div>
+    </div>
+  </div>
+  <!-- Mis archivos -->
+  <div id="my-files" class="section">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:40px;font-size:2.8rem;color:var(--primary)">Mis archivos</h2>
+      <div id="gallery" class="gallery">
+        <p style="grid-column:1/-1;text-align:center;padding:100px 0;color:var(--text-light);font-size:1.5rem">
+          Tus archivos aparecerán aquí al subirlos
+        </p>
+      </div>
+    </div>
+  </div>
+  <!-- Estadísticas -->
+  <div id="stats" class="section">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:50px;font-size:2.8rem;color:var(--primary)">Estadísticas</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalFiles">0</div>
+          <div class="stat-label">Archivos subidos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalSize">0 GB</div>
+          <div class="stat-label">Espacio usado</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="imagesCount">0</div>
+          <div class="stat-label">Imágenes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="videosCount">0</div>
+          <div class="stat-label">Vídeos</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generador de mapas conceptuales -->
+  <div id="concept-map" class="section">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:40px;font-size:2.8rem;color:var(--primary)">Generador de Mapas Conceptuales</h2>
+      <p style="text-align:center;color:var(--text-light);font-size:1.5rem">
+        Próximamente...
+      </p>
+    </div>
+  </div>
+
+  <!-- Imagen → PDF -->
+  <div id="image-to-pdf" class="section">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:40px;font-size:2.8rem;color:var(--primary)">Convertir Imagen a PDF</h2>
+      <p style="text-align:center;color:var(--text-light);font-size:1.5rem">
+        Próximamente...
+      </p>
+    </div>
+  </div>
+
+  <!-- Word a PDF -->
+  <div id="word-to-pdf" class="section">
+    <div class="card">
+      <h2 style="text-align:center;margin-bottom:40px;font-size:2.8rem;color:var(--primary)">Convertir Word a PDF</h2>
+      <p style="text-align:center;color:var(--text-light);font-size:1.5rem">
+        Próximamente...
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://nftadnvaynvsvgtlbcua.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_T1rHKbZYu1YFeJFaSFXvkw_Uldl4iZr";
+  const BUCKET = "image";
+  // Estadísticas
+  let stats = JSON.parse(localStorage.getItem('kopercloud_stats')) || { totalFiles: 0, totalSize: 0, images: 0, videos: 0 };
+  function updateStats() {
+    document.getElementById('totalFiles').textContent = stats.totalFiles;
+    document.getElementById('totalSize').textContent = (stats.totalSize / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    document.getElementById('imagesCount').textContent = stats.images;
+    document.getElementById('videosCount').textContent = stats.videos;
+  }
+  updateStats();
+  // Partículas
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = Array.from({length: 100}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 3 + 1,
+    speedX: Math.random() * 1 - 0.5,
+    speedY: Math.random() * 1 - 0.5,
+    opacity: Math.random() * 0.6 + 0.4
+  }));
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.fillStyle = `rgba(129, 140, 248, ${p.opacity})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      p.x += p.speedX; p.y += p.speedY;
+      if (p.x < 0 || p.x > canvas.width) p.speedX *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.speedY *= -1;
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+  // Pestañas
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      this.classList.add('active');
+      document.getElementById(this.dataset.section).classList.add('active');
+    });
+  });
+  // Subida
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const fileInfo = document.getElementById('fileInfo');
+  ['dragover', 'dragenter'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(e => dropZone.addEventListener(e, () => dropZone.classList.remove('dragover')));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) {
+      fileInput.files = e.dataTransfer.files;
+      fileInfo.textContent = `Seleccionado: ${e.dataTransfer.files[0].name}`;
+    }
+  });
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) fileInfo.textContent = `Seleccionado: ${fileInput.files[0].name}`;
+  });
+  document.getElementById('uploadBtn').addEventListener('click', async () => {
+    const file = fileInput.files[0];
+    if (!file) return alert("Selecciona un archivo");
+    const isVideo = file.type.startsWith('video/');
+    const maxSize = 500 * 1024 * 1024;
+    if (file.size > maxSize) return alert("Máximo 500 MB");
+    const btn = document.getElementById('uploadBtn');
+    const progress = document.getElementById('progress');
+    const bar = progress.querySelector('.progress-bar');
+    const generatingMsg = document.getElementById('generatingMessage');
+    btn.disabled = true;
+    progress.style.display = 'block';
+    generatingMsg.style.display = 'block';
+    bar.style.width = '70%';
+    const ext = file.name.split('.').pop();
+    const name = `${Date.now()}_${crypto.randomUUID().slice(0,8)}.${ext}`;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${name}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': file.type || 'application/octet-stream'
+        },
+        body: file
+      });
+      if (!res.ok) throw new Error("Error al subir");
+      // Confetti épico
+      confetti({
+        particleCount: 250,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ['#6366f1', '#a78bfa', '#10b981', '#ffffff']
+      });
+      const url = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${name}`;
+      document.getElementById('fileUrl').textContent = url;
+      document.getElementById('result').style.display = 'block';
+      generatingMsg.style.display = 'none';
+      bar.style.width = '100%';
+      // Stats
+      stats.totalFiles++;
+      stats.totalSize += file.size;
+      if (isVideo) stats.videos++; else stats.images++;
+      localStorage.setItem('kopercloud_stats', JSON.stringify(stats));
+      updateStats();
+      // Galería
+      const gallery = document.getElementById('gallery');
+      if (gallery.querySelector('p')) gallery.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'file-card';
+      card.innerHTML = isVideo
+        ? `<video controls preload="metadata"><source src="${url}#t=0.1"></video>`
+        : `<img src="${url}" loading="lazy">`;
+      card.innerHTML += `<div class="file-info"><div class="file-name">${file.name}</div><div class="file-meta">${isVideo ? 'Vídeo' : 'Imagen'} • ${new Date().toLocaleString()}</div></div>`;
+      gallery.prepend(card);
+      setTimeout(() => {
+        progress.style.display = 'none';
+        bar.style.width = '0%';
+        btn.disabled = false;
+        fileInput.value = '';
+        fileInfo.textContent = '';
+      }, 2000);
+    } catch (e) {
+      alert("Error: " + e.message);
+      btn.disabled = false;
+      progress.style.display = 'none';
+      generatingMsg.style.display = 'none';
+    }
+  });
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(document.getElementById('fileUrl').textContent);
+    alert('Enlace copiado al portapapeles');
+  });
+</script>
+</body>
+</html>
