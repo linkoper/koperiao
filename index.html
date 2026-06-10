@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KoperCloud - Laberinto Industrial 3D</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #000;
+            color: #eee;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .screen {
+            pointer-events: auto;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 2rem;
+            border: 2px solid #444;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 0, 0, 0.1);
+            display: none;
+        }
+
+        #start-screen {
+            display: block;
+        }
+
+        #victory-screen {
+            border-color: #0f0;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #d1d1d1;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        p {
+            margin-bottom: 2rem;
+            font-size: 1.2rem;
+            line-height: 1.5;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            background: #222;
+            color: #fff;
+            border: 1px solid #555;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button:hover {
+            background: #444;
+            border-color: #888;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        #fps-counter {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            color: #0f0;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 4px 8px;
+            pointer-events: none;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #888;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: none; /* Make it non-blocking just in case */
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #333;
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <div id="fps-counter">FPS: 0</div>
+
+    <div id="ui-container">
+        <div id="start-screen" class="screen">
+            <h1>KoperCloud</h1>
+            <p>Estás atrapado en un complejo industrial abandonado. Encuentra la salida antes de que la oscuridad te consuma.</p>
+            <p><strong>WASD</strong> para moverte<br><strong>MOUSE</strong> para mirar</p>
+            <button id="start-button">INICIAR JUEGO</button>
+        </div>
+
+        <div id="victory-screen" class="screen">
+            <h1>ESCAPASTE</h1>
+            <p>Has logrado salir del laberinto industrial.</p>
+            <button id="restart-button">VOLVER A JUGAR</button>
+        </div>
+    </div>
+
+    <div id="instructions">Haz clic para capturar el cursor</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+        // Maze Class Implementation
+        class Maze {
+            constructor(width, height) {
+                this.width = width % 2 === 0 ? width + 1 : width;
+                this.height = height % 2 === 0 ? height + 1 : height;
+                this.grid = [];
+                this.initGrid();
+            }
+
+            initGrid() {
+                for (let y = 0; y < this.height; y++) {
+                    this.grid[y] = [];
+                    for (let x = 0; x < this.width; x++) {
+                        this.grid[y][x] = 1;
+                    }
+                }
+            }
+
+            generate() {
+                const startX = 1;
+                const startY = 1;
+                this.grid[startY][startX] = 0;
+                const stack = [[startX, startY]];
+                while (stack.length > 0) {
+                    const [x, y] = stack[stack.length - 1];
+                    const neighbors = this.getNeighbors(x, y);
+                    if (neighbors.length > 0) {
+                        const [nextX, nextY, wallX, wallY] = neighbors[Math.floor(Math.random() * neighbors.length)];
+                        this.grid[nextY][nextX] = 0;
+                        this.grid[wallY][wallX] = 0;
+                        stack.push([nextX, nextY]);
+                    } else {
+                        stack.pop();
+                    }
+                }
+                this.grid[1][1] = 0;
+                this.grid[this.height - 2][this.width - 2] = 2;
+                return this.grid;
+            }
+
+            getNeighbors(x, y) {
+                const neighbors = [];
+                const dirs = [[0, 2, 0, 1], [0, -2, 0, -1], [2, 0, 1, 0], [-2, 0, -1, 0]];
+                for (const [dx, dy, wx, wy] of dirs) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx > 0 && nx < this.width - 1 && ny > 0 && ny < this.height - 1 && this.grid[ny][nx] === 1) {
+                        neighbors.push([nx, ny, x + wx, y + wy]);
+                    }
+                }
+                return neighbors;
+            }
+        }
+
+        // Game Class Implementation
+        class Game {
+            constructor() {
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+
+                this.controls = null;
+                this.maze = null;
+                this.mazeData = null;
+
+                this.moveForward = false;
+                this.moveBackward = false;
+                this.moveLeft = false;
+                this.moveRight = false;
+
+                this.velocity = new THREE.Vector3();
+                this.direction = new THREE.Vector3();
+
+                this.prevTime = performance.now();
+                this.fpsCounter = document.getElementById('fps-counter');
+                this.frameCount = 0;
+                this.lastFpsUpdate = 0;
+
+                this.audioListener = new THREE.AudioListener();
+                this.camera.add(this.audioListener);
+                this.isWalking = false;
+
+                this.init();
+            }
+
+            init() {
+                this.renderer.setPixelRatio(window.devicePixelRatio);
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.renderer.toneMapping = THREE.ReinhardToneMapping;
+                this.renderer.toneMappingExposure = 1.5;
+                document.body.appendChild(this.renderer.domElement);
+
+                this.scene.background = new THREE.Color(0x020202);
+                this.scene.fog = new THREE.FogExp2(0x020202, 0.1);
+
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+                this.scene.add(ambientLight);
+
+                this.controls = new PointerLockControls(this.camera, document.body);
+
+                const startButton = document.getElementById('start-button');
+                startButton.addEventListener('click', () => {
+                    this.controls.lock();
+                    if (this.audioListener.context.state === 'suspended') {
+                        this.audioListener.context.resume();
+                    }
+                });
+
+                this.controls.addEventListener('lock', () => {
+                    document.getElementById('start-screen').style.display = 'none';
+                    document.getElementById('instructions').style.display = 'none';
+                });
+
+                this.controls.addEventListener('unlock', () => {
+                    if (document.getElementById('victory-screen').style.display !== 'block') {
+                        document.getElementById('start-screen').style.display = 'block';
+                        document.getElementById('instructions').style.display = 'block';
+                    }
+                });
+
+                window.addEventListener('keydown', (e) => this.onKeyDown(e));
+                window.addEventListener('keyup', (e) => this.onKeyUp(e));
+                window.addEventListener('resize', () => this.onWindowResize());
+
+                this.flashlight = new THREE.SpotLight(0xffffff, 1000, 50, Math.PI / 6, 0.5, 1);
+                this.flashlight.castShadow = true;
+                this.flashlight.shadow.mapSize.width = 1024;
+                this.flashlight.shadow.mapSize.height = 1024;
+                this.flashlight.shadow.camera.near = 0.1;
+                this.flashlight.shadow.camera.far = 50;
+
+                this.camera.add(this.flashlight);
+                this.camera.add(this.flashlight.target);
+                this.flashlight.target.position.set(0, 0, -5);
+
+                // Add a small PointLight to the camera for immediate visibility
+                this.playerLight = new THREE.PointLight(0xffffff, 50, 10);
+                this.camera.add(this.playerLight);
+
+                this.scene.add(this.camera);
+
+                this.maze = new Maze(21, 21);
+                this.mazeData = this.maze.generate();
+                this.createMazeMesh();
+                this.initAudio();
+
+                console.log("Game initialized, hiding loader");
+                const loader = document.getElementById('loader');
+                if (loader) loader.style.display = 'none';
+                this.animate();
+            }
+
+            initAudio() {
+                const context = this.audioListener.context;
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(40, context.currentTime);
+                gain.gain.setValueAtTime(0.02, context.currentTime);
+                const filter = context.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(200, context.currentTime);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.audioListener.gain);
+                osc.start();
+            }
+
+            playFootstep() {
+                if (!this.isWalking) return;
+                const context = this.audioListener.context;
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(150, context.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(0.01, context.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, context.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.audioListener.gain);
+                osc.start();
+                osc.stop(context.currentTime + 0.1);
+            }
+
+            createMazeMesh() {
+                const textureLoader = new THREE.TextureLoader();
+                const metalNormal = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/physics_test_data/cross.png');
+                const concreteNormal = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/water/waternormals.jpg');
+                const metalRoughness = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/roughness_pit.jpg');
+
+                const wallGeo = new THREE.BoxGeometry(1, 3, 1);
+                const wallMat = new THREE.MeshStandardMaterial({
+                    color: 0x333333,
+                    metalness: 0.9,
+                    roughness: 0.4,
+                    normalMap: metalNormal,
+                    roughnessMap: metalRoughness,
+                    normalScale: new THREE.Vector2(0.5, 0.5)
+                });
+
+                const floorGeo = new THREE.PlaneGeometry(this.maze.width, this.maze.height);
+                const floorMat = new THREE.MeshStandardMaterial({
+                    color: 0x222222,
+                    roughness: 0.8,
+                    metalness: 0.1,
+                    normalMap: concreteNormal,
+                    normalScale: new THREE.Vector2(0.2, 0.2)
+                });
+                const floor = new THREE.Mesh(floorGeo, floorMat);
+                floor.rotation.x = -Math.PI / 2;
+                floor.position.set(-0.5, 0, -0.5);
+                floor.receiveShadow = true;
+                this.scene.add(floor);
+
+                const ceiling = floor.clone();
+                ceiling.rotation.x = Math.PI / 2;
+                ceiling.position.y = 3;
+                this.scene.add(ceiling);
+
+                this.walls = [];
+                this.doors = [];
+
+                for (let y = 0; y < this.mazeData.length; y++) {
+                    for (let x = 0; x < this.mazeData[y].length; x++) {
+                        if (this.mazeData[y][x] === 1) {
+                            if (Math.random() < 0.05 && x > 0 && x < this.maze.width - 1 && y > 0 && y < this.maze.height - 1) {
+                                this.createDoor(x, y);
+                            } else {
+                                const wall = new THREE.Mesh(wallGeo, wallMat);
+                                wall.position.set(x - this.maze.width / 2, 1.5, y - this.maze.height / 2);
+                                wall.castShadow = true;
+                                wall.receiveShadow = true;
+                                this.scene.add(wall);
+                                this.walls.push(wall);
+                            }
+                        } else if (this.mazeData[y][x] === 2) {
+                            this.goalPosition = new THREE.Vector3(x - this.maze.width / 2, 0, y - this.maze.height / 2);
+                            const exitLight = new THREE.PointLight(0x00ff00, 10, 5);
+                            exitLight.position.set(this.goalPosition.x, 2, this.goalPosition.z);
+                            this.scene.add(exitLight);
+                            const exitTrophyGeo = new THREE.TorusKnotGeometry(0.3, 0.1, 64, 8);
+                            const exitTrophyMat = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x003300 });
+                            const exitTrophy = new THREE.Mesh(exitTrophyGeo, exitTrophyMat);
+                            exitTrophy.position.set(this.goalPosition.x, 1, this.goalPosition.z);
+                            this.scene.add(exitTrophy);
+                            this.exitTrophy = exitTrophy;
+
+                            // Actual GLB model loading for the exit
+                            gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/gltf/Duck/glTF/Duck.gltf', (gltf) => {
+                                const model = gltf.scene;
+                                model.position.set(this.goalPosition.x, 0, this.goalPosition.z);
+                                model.scale.set(0.4, 0.4, 0.4);
+                                this.scene.add(model);
+                            }, undefined, (error) => {
+                                console.warn('Could not load GLB model, falling back to procedural trophy.', error);
+                            });
+                        }
+                    }
+                }
+                this.camera.position.set(1 - this.maze.width / 2, 1.6, 1 - this.maze.height / 2);
+            }
+
+            createDoor(x, y) {
+                const doorGroup = new THREE.Group();
+                const doorGeo = new THREE.BoxGeometry(0.9, 3, 0.2);
+                const doorMat = new THREE.MeshStandardMaterial({ color: 0x550000, metalness: 0.9, roughness: 0.1 });
+                const doorLeft = new THREE.Mesh(doorGeo, doorMat);
+                doorLeft.position.set(-0.25, 1.5, 0);
+                doorLeft.castShadow = true;
+                const doorRight = new THREE.Mesh(doorGeo, doorMat);
+                doorRight.position.set(0.25, 1.5, 0);
+                doorRight.castShadow = true;
+                doorGroup.add(doorLeft);
+                doorGroup.add(doorRight);
+                doorGroup.position.set(x - this.maze.width / 2, 0, y - this.maze.height / 2);
+                if (Math.random() > 0.5) doorGroup.rotation.y = Math.PI / 2;
+                this.scene.add(doorGroup);
+                this.doors.push({
+                    group: doorGroup,
+                    left: doorLeft,
+                    right: doorRight,
+                    originalXLeft: -0.25,
+                    originalXRight: 0.25,
+                    open: 0,
+                    targetOpen: 0
+                });
+            }
+
+            checkCollisions(newPosition) {
+                const playerRadius = 0.3;
+                const gridX = Math.round(newPosition.x + this.maze.width / 2);
+                const gridZ = Math.round(newPosition.z + this.maze.height / 2);
+                for (let y = gridZ - 1; y <= gridZ + 1; y++) {
+                    for (let x = gridX - 1; x <= gridX + 1; x++) {
+                        if (y >= 0 && y < this.maze.height && x >= 0 && x < this.maze.width) {
+                            if (this.mazeData[y][x] === 1) {
+                                const wallX = x - this.maze.width / 2;
+                                const wallZ = y - this.maze.height / 2;
+                                const closestX = Math.max(wallX - 0.5, Math.min(newPosition.x, wallX + 0.5));
+                                const closestZ = Math.max(wallZ - 0.5, Math.min(newPosition.z, wallZ + 0.5));
+                                const distanceX = newPosition.x - closestX;
+                                const distanceZ = newPosition.z - closestZ;
+                                const distanceSquared = (distanceX * distanceX) + (distanceZ * distanceZ);
+                                if (distanceSquared < playerRadius * playerRadius) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+
+            onKeyDown(event) {
+                switch (event.code) {
+                    case 'ArrowUp': case 'KeyW': this.moveForward = true; break;
+                    case 'ArrowLeft': case 'KeyA': this.moveLeft = true; break;
+                    case 'ArrowDown': case 'KeyS': this.moveBackward = true; break;
+                    case 'ArrowRight': case 'KeyD': this.moveRight = true; break;
+                }
+            }
+
+            onKeyUp(event) {
+                switch (event.code) {
+                    case 'ArrowUp': case 'KeyW': this.moveForward = false; break;
+                    case 'ArrowLeft': case 'KeyA': this.moveLeft = false; break;
+                    case 'ArrowDown': case 'KeyS': this.moveBackward = false; break;
+                    case 'ArrowRight': case 'KeyD': this.moveRight = false; break;
+                }
+            }
+
+            onWindowResize() {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            onVictory() {
+                this.controls.unlock();
+                document.getElementById('victory-screen').style.display = 'block';
+                document.getElementById('start-screen').style.display = 'none';
+                const restartButton = document.getElementById('restart-button');
+                restartButton.onclick = () => { location.reload(); };
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const time = performance.now();
+                const delta = Math.min((time - this.prevTime) / 1000, 0.1);
+
+                if (this.exitTrophy) {
+                    this.exitTrophy.rotation.y += delta;
+                    this.exitTrophy.rotation.z += delta * 0.5;
+                }
+
+                this.doors.forEach(door => {
+                    const dist = this.camera.position.distanceTo(door.group.position);
+                    door.targetOpen = dist < 2.5 ? 1 : 0;
+                    door.open += (door.targetOpen - door.open) * delta * 5;
+                    door.left.position.x = door.originalXLeft - door.open * 0.4;
+                    door.right.position.x = door.originalXRight + door.open * 0.4;
+                });
+
+                if (this.controls.isLocked) {
+                    const isMoving = this.moveForward || this.moveBackward || this.moveLeft || this.moveRight;
+                    if (isMoving && !this.isWalking) {
+                        this.isWalking = true;
+                        this.footstepInterval = setInterval(() => this.playFootstep(), 400);
+                    } else if (!isMoving && this.isWalking) {
+                        this.isWalking = false;
+                        clearInterval(this.footstepInterval);
+                    }
+                    this.velocity.x -= this.velocity.x * 10.0 * delta;
+                    this.velocity.z -= this.velocity.z * 10.0 * delta;
+                    this.direction.z = Number(this.moveForward) - Number(this.moveBackward);
+                    this.direction.x = Number(this.moveRight) - Number(this.moveLeft);
+                    this.direction.normalize();
+                    const speed = 50.0;
+                    if (this.moveForward || this.moveBackward) this.velocity.z -= this.direction.z * speed * delta;
+                    if (this.moveLeft || this.moveRight) this.velocity.x -= this.direction.x * speed * delta;
+                    const oldPosition = this.camera.position.clone();
+                    this.controls.moveRight(-this.velocity.x * delta);
+                    if (this.checkCollisions(this.camera.position)) {
+                        this.camera.position.x = oldPosition.x;
+                        this.camera.position.z = oldPosition.z;
+                    }
+                    const posAfterX = this.camera.position.clone();
+                    this.controls.moveForward(-this.velocity.z * delta);
+                    if (this.checkCollisions(this.camera.position)) {
+                        this.camera.position.x = posAfterX.x;
+                        this.camera.position.z = posAfterX.z;
+                    }
+                    if (this.goalPosition) {
+                        // Use 2D distance for victory check to ignore camera height
+                        const dist2D = Math.sqrt(
+                            Math.pow(this.camera.position.x - this.goalPosition.x, 2) +
+                            Math.pow(this.camera.position.z - this.goalPosition.z, 2)
+                        );
+                        if (dist2D < 0.8) {
+                            this.onVictory();
+                        }
+                    }
+                }
+
+                this.renderer.render(this.scene, this.camera);
+                this.frameCount++;
+                if (time > this.lastFpsUpdate + 1000) {
+                    this.fpsCounter.textContent = `FPS: ${Math.round((this.frameCount * 1000) / (time - this.lastFpsUpdate))}`;
+                    this.lastFpsUpdate = time;
+                    this.frameCount = 0;
+                }
+                this.prevTime = time;
+            }
+        }
+
+        new Game();
+    </script>
+</body>
+</html>
