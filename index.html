@@ -11,6 +11,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #000;
             color: #eee;
+            user-select: none;
         }
 
         #ui-container {
@@ -29,14 +30,15 @@
 
         .screen {
             pointer-events: auto;
-            background: rgba(0, 0, 0, 0.85);
-            padding: 2rem;
-            border: 2px solid #444;
-            border-radius: 8px;
+            background: rgba(10, 10, 10, 0.95);
+            padding: 3rem;
+            border: 1px solid #333;
+            border-radius: 4px;
             text-align: center;
-            max-width: 500px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 0, 0, 0.1);
+            max-width: 600px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
             display: none;
+            backdrop-filter: blur(10px);
         }
 
         #start-screen {
@@ -45,62 +47,184 @@
 
         #victory-screen {
             border-color: #0f0;
+            color: #0f0;
         }
 
         h1 {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            color: #d1d1d1;
+            font-size: 3.5rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
             text-transform: uppercase;
-            letter-spacing: 5px;
-            text-shadow: 2px 2px 4px #000;
+            letter-spacing: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .subtitle {
+            color: #666;
+            letter-spacing: 4px;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
         }
 
         p {
-            margin-bottom: 2rem;
-            font-size: 1.2rem;
-            line-height: 1.5;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #aaa;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
         }
 
         button {
-            padding: 12px 30px;
-            font-size: 1.2rem;
-            background: #222;
+            padding: 15px 40px;
+            font-size: 1rem;
+            background: transparent;
             color: #fff;
-            border: 1px solid #555;
+            border: 1px solid #444;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.2s;
             text-transform: uppercase;
-            letter-spacing: 2px;
+            letter-spacing: 3px;
+            position: relative;
+            overflow: hidden;
         }
 
         button:hover {
-            background: #444;
-            border-color: #888;
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            background: #fff;
+            color: #000;
+            border-color: #fff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #stamina-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 200px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #stamina-bar {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            transition: width 0.1s linear;
+        }
+
+        #interaction-prompt {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: none;
         }
 
         #fps-counter {
             position: absolute;
-            top: 10px;
-            left: 10px;
+            top: 20px;
+            right: 20px;
             font-family: monospace;
-            font-size: 14px;
-            color: #0f0;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 4px 8px;
+            font-size: 12px;
+            color: #444;
             pointer-events: none;
         }
 
-        #instructions {
+        /* Lore UI */
+        #lore-ui {
             position: absolute;
-            bottom: 20px;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%);
-            font-size: 14px;
-            color: #888;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 500px;
+            background: #fdf5e6;
+            color: #2c1e1e;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            font-family: 'Courier New', Courier, monospace;
+            display: none;
+            z-index: 20;
+            border: 1px solid #d2b48c;
+        }
+
+        #lore-ui h2 {
+            margin-top: 0;
+            border-bottom: 1px solid #d2b48c;
+            padding-bottom: 10px;
+        }
+
+        #lore-ui p {
+            color: #2c1e1e;
+            font-size: 1.2rem;
+            line-height: 1.4;
+        }
+
+        #lore-ui .close-hint {
+            margin-top: 30px;
+            font-size: 0.8rem;
+            color: #8b4513;
+            text-align: right;
+        }
+
+        #vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.9);
             pointer-events: none;
-            text-align: center;
+            z-index: 2;
+        }
+
+        #noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/roughness_pit.jpg');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 3;
+            mix-blend-mode: overlay;
         }
 
         canvas {
@@ -118,7 +242,8 @@
             justify-content: center;
             align-items: center;
             z-index: 100;
-            pointer-events: none; /* Make it non-blocking just in case */
+            transition: opacity 0.5s ease;
+            pointer-events: none;
         }
         .spinner {
             width: 50px;
@@ -135,28 +260,75 @@
     </style>
 </head>
 <body>
+    <div id="vignette"></div>
+    <div id="noise-overlay"></div>
     <div id="loader">
         <div class="spinner"></div>
     </div>
 
     <div id="fps-counter">FPS: 0</div>
 
+    <div id="hud">
+        <div id="crosshair"></div>
+        <div id="stamina-container">
+            <div id="stamina-bar"></div>
+        </div>
+        <div id="interaction-prompt">Presiona [E] para leer</div>
+    </div>
+
+    <div id="lore-ui">
+        <h2 id="lore-title">Nota de Campo</h2>
+        <p id="lore-content"></p>
+        <div class="close-hint">Presiona [E] para cerrar</div>
+    </div>
+
     <div id="ui-container">
+        <!-- Pantalla de Inicio -->
         <div id="start-screen" class="screen">
             <h1>KoperCloud</h1>
-            <p>Estás atrapado en un complejo industrial abandonado. Encuentra la salida antes de que la oscuridad te consuma.</p>
-            <p><strong>WASD</strong> para moverte<br><strong>MOUSE</strong> para mirar</p>
-            <button id="start-button">INICIAR JUEGO</button>
+            <div class="subtitle">Industrial Complex #04</div>
+            <p>Te despertaste en el sector de mantenimiento. Las puertas están selladas y el sistema de emergencia ha fallado. Encuentra la salida antes de que la energía se agote por completo.</p>
+            <div class="btn-group">
+                <button id="start-button">Comenzar Protocolo</button>
+                <button id="options-button">Configuración</button>
+            </div>
         </div>
 
+        <!-- Menú de Pausa -->
+        <div id="pause-screen" class="screen">
+            <h1>Pausa</h1>
+            <div class="btn-group">
+                <button id="resume-button">Continuar</button>
+                <button id="settings-button">Opciones</button>
+                <button id="exit-button" onclick="location.reload()">Reiniciar</button>
+            </div>
+        </div>
+
+        <!-- Menú de Opciones -->
+        <div id="options-screen" class="screen">
+            <h1>Configuración</h1>
+            <div style="margin: 2rem 0; text-align: left;">
+                <div style="margin-bottom: 1.5rem;">
+                    <label>Sensibilidad: <span id="sens-val">1.0</span></label><br>
+                    <input type="range" id="sens-slider" min="0.1" max="3" step="0.1" value="1.0" style="width: 100%;">
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <label>Volumen General: <span id="vol-val">0.5</span></label><br>
+                    <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.5" style="width: 100%;">
+                </div>
+            </div>
+            <button id="back-button">Volver</button>
+        </div>
+
+        <!-- Pantalla de Victoria -->
         <div id="victory-screen" class="screen">
-            <h1>ESCAPASTE</h1>
-            <p>Has logrado salir del laberinto industrial.</p>
-            <button id="restart-button">VOLVER A JUGAR</button>
+            <h1>Protocolo Completado</h1>
+            <p>Has logrado salir del sector de mantenimiento con éxito.</p>
+            <button id="restart-button">Reingresar al Complejo</button>
         </div>
     </div>
 
-    <div id="instructions">Haz clic para capturar el cursor</div>
+    <div id="instructions" style="position: absolute; bottom: 20px; width: 100%; text-align: center; color: #444; pointer-events: none;">Haz clic para tomar el control</div>
 
     <script type="importmap">
         {
@@ -246,6 +418,7 @@
                 this.direction = new THREE.Vector3();
 
                 this.prevTime = performance.now();
+                this.bobTime = 0;
                 this.fpsCounter = document.getElementById('fps-counter');
                 this.frameCount = 0;
                 this.lastFpsUpdate = 0;
@@ -253,6 +426,16 @@
                 this.audioListener = new THREE.AudioListener();
                 this.camera.add(this.audioListener);
                 this.isWalking = false;
+                this.isSprinting = false;
+                this.stamina = 100;
+                this.maxStamina = 100;
+                this.lastBreathTime = 0;
+
+                this.mouseSensitivity = 1.0;
+                this.volume = 0.5;
+
+                this.loreNotes = [];
+                this.currentLore = null;
 
                 this.init();
             }
@@ -275,22 +458,63 @@
                 this.controls = new PointerLockControls(this.camera, document.body);
 
                 const startButton = document.getElementById('start-button');
-                startButton.addEventListener('click', () => {
-                    this.controls.lock();
+                const resumeButton = document.getElementById('resume-button');
+                const optionsButton = document.getElementById('options-button');
+                const settingsButton = document.getElementById('settings-button');
+                const backButton = document.getElementById('back-button');
+
+                startButton.addEventListener('click', () => this.controls.lock());
+                resumeButton.addEventListener('click', () => this.controls.lock());
+
+                optionsButton.addEventListener('click', () => {
+                    document.getElementById('start-screen').style.display = 'none';
+                    document.getElementById('options-screen').style.display = 'block';
+                });
+
+                settingsButton.addEventListener('click', () => {
+                    document.getElementById('pause-screen').style.display = 'none';
+                    document.getElementById('options-screen').style.display = 'block';
+                });
+
+                backButton.addEventListener('click', () => {
+                    document.getElementById('options-screen').style.display = 'none';
+                    if (this.controls.isLocked) {
+                        // Should not happen, but for safety
+                    } else {
+                        document.getElementById('start-screen').style.display = 'block';
+                    }
+                });
+
+                // Sliders
+                const sensSlider = document.getElementById('sens-slider');
+                sensSlider.addEventListener('input', (e) => {
+                    this.mouseSensitivity = parseFloat(e.target.value);
+                    document.getElementById('sens-val').textContent = this.mouseSensitivity.toFixed(1);
+                });
+
+                const volSlider = document.getElementById('vol-slider');
+                volSlider.addEventListener('input', (e) => {
+                    this.volume = parseFloat(e.target.value);
+                    document.getElementById('vol-val').textContent = this.volume.toFixed(2);
+                    this.audioListener.setMasterVolume(this.volume);
+                });
+
+                this.controls.addEventListener('lock', () => {
+                    document.getElementById('start-screen').style.display = 'none';
+                    document.getElementById('pause-screen').style.display = 'none';
+                    document.getElementById('options-screen').style.display = 'none';
+                    document.getElementById('instructions').style.display = 'none';
+                    document.getElementById('hud').style.display = 'block';
                     if (this.audioListener.context.state === 'suspended') {
                         this.audioListener.context.resume();
                     }
                 });
 
-                this.controls.addEventListener('lock', () => {
-                    document.getElementById('start-screen').style.display = 'none';
-                    document.getElementById('instructions').style.display = 'none';
-                });
-
                 this.controls.addEventListener('unlock', () => {
-                    if (document.getElementById('victory-screen').style.display !== 'block') {
-                        document.getElementById('start-screen').style.display = 'block';
+                    if (document.getElementById('victory-screen').style.display !== 'block' && !this.currentLore) {
+                        document.getElementById('pause-screen').style.display = 'block';
                         document.getElementById('instructions').style.display = 'block';
+                        document.getElementById('hud').style.display = 'none';
                     }
                 });
 
@@ -318,11 +542,17 @@
                 this.maze = new Maze(21, 21);
                 this.mazeData = this.maze.generate();
                 this.createMazeMesh();
+                this.spawnEnvironmentParticles();
                 this.initAudio();
 
                 console.log("Game initialized, hiding loader");
                 const loader = document.getElementById('loader');
-                if (loader) loader.style.display = 'none';
+                if (loader) {
+                    loader.style.opacity = '0';
+                    setTimeout(() => {
+                        loader.style.display = 'none';
+                    }, 600);
+                }
                 this.animate();
             }
 
@@ -342,20 +572,71 @@
                 osc.start();
             }
 
+            startFootsteps(delay) {
+                this.lastStepDelay = delay;
+                this.footstepInterval = setInterval(() => this.playFootstep(), delay);
+            }
+
+            stopFootsteps() {
+                clearInterval(this.footstepInterval);
+            }
+
+            playBreath() {
+                const context = this.audioListener.context;
+                const osc = context.createOscillator();
+                const gain = context.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(60, context.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, context.currentTime + 1.5);
+
+                gain.gain.setValueAtTime(0.05, context.currentTime);
+                gain.gain.linearRampToValueAtTime(0, context.currentTime + 1.5);
+
+                osc.connect(gain);
+                gain.connect(this.audioListener.gain);
+
+                osc.start();
+                osc.stop(context.currentTime + 1.5);
+            }
+
             playFootstep() {
                 if (!this.isWalking) return;
                 const context = this.audioListener.context;
                 const osc = context.createOscillator();
                 const gain = context.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(150, context.currentTime);
+
+                const freq = (this.isSprinting && this.stamina > 0) ? 200 : 150;
+                osc.frequency.setValueAtTime(freq, context.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(0.01, context.currentTime + 0.1);
-                gain.gain.setValueAtTime(0.1, context.currentTime);
+
+                const vol = (this.isSprinting && this.stamina > 0) ? 0.2 : 0.1;
+                gain.gain.setValueAtTime(vol, context.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.1);
+
                 osc.connect(gain);
                 gain.connect(this.audioListener.gain);
                 osc.start();
                 osc.stop(context.currentTime + 0.1);
+            }
+
+            spawnEnvironmentParticles() {
+                const particleCount = 200;
+                const geometry = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+
+                for (let i = 0; i < particleCount * 3; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * this.maze.width;
+                    positions[i+1] = Math.random() * 3;
+                    positions[i+2] = (Math.random() - 0.5) * this.maze.height;
+                }
+
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const material = new THREE.PointsMaterial({ color: 0x444444, size: 0.02, transparent: true, opacity: 0.5 });
+                const points = new THREE.Points(geometry, material);
+                this.scene.add(points);
+                this.particles = points;
             }
 
             createMazeMesh() {
@@ -421,6 +702,11 @@
                             this.scene.add(exitTrophy);
                             this.exitTrophy = exitTrophy;
 
+                            // Add some lore notes
+                            if (Math.random() < 0.2) {
+                                this.createLoreNote(x, y);
+                            }
+
                             // Actual GLB model loading for the exit
                             gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/gltf/Duck/glTF/Duck.gltf', (gltf) => {
                                 const model = gltf.scene;
@@ -434,6 +720,30 @@
                     }
                 }
                 this.camera.position.set(1 - this.maze.width / 2, 1.6, 1 - this.maze.height / 2);
+            }
+
+            createLoreNote(x, y) {
+                const noteGeo = new THREE.PlaneGeometry(0.3, 0.4);
+                const noteMat = new THREE.MeshStandardMaterial({ color: 0xffffcc, side: THREE.DoubleSide });
+                const note = new THREE.Mesh(noteGeo, noteMat);
+
+                note.position.set(x - this.maze.width / 2, 0.05, y - this.maze.height / 2);
+                note.rotation.x = -Math.PI / 2;
+                note.rotation.z = Math.random() * Math.PI;
+
+                this.scene.add(note);
+
+                const lorePool = [
+                    { title: "Registro de Turno", content: "El sistema de ventilación está haciendo ruidos extraños de nuevo. El supervisor dice que es solo el viento en los ductos, pero yo sé lo que escuché." },
+                    { title: "Nota Arrugada", content: "No debimos abrir el Sector 4. KoperCloud prometió progreso, pero solo encontramos oscuridad." },
+                    { title: "Aviso de Emergencia", content: "En caso de fallo total, sigan las luces verdes. No se detengan por nadie." },
+                    { title: "Diario de Mantenimiento", content: "Día 45. La comida se agota. Las puertas automáticas parecen tener mente propia ahora." }
+                ];
+
+                this.loreNotes.push({
+                    mesh: note,
+                    data: lorePool[Math.floor(Math.random() * lorePool.length)]
+                });
             }
 
             createDoor(x, y) {
@@ -493,6 +803,8 @@
                     case 'ArrowLeft': case 'KeyA': this.moveLeft = true; break;
                     case 'ArrowDown': case 'KeyS': this.moveBackward = true; break;
                     case 'ArrowRight': case 'KeyD': this.moveRight = true; break;
+                    case 'ShiftLeft': case 'ShiftRight': this.isSprinting = true; break;
+                    case 'KeyE': this.interact(); break;
                 }
             }
 
@@ -502,7 +814,39 @@
                     case 'ArrowLeft': case 'KeyA': this.moveLeft = false; break;
                     case 'ArrowDown': case 'KeyS': this.moveBackward = false; break;
                     case 'ArrowRight': case 'KeyD': this.moveRight = false; break;
+                    case 'ShiftLeft': case 'ShiftRight': this.isSprinting = false; break;
                 }
+            }
+
+            interact() {
+                if (this.currentLore) {
+                    this.closeLore();
+                    return;
+                }
+
+                // Check for nearby lore notes
+                for (const note of this.loreNotes) {
+                    const dist = this.camera.position.distanceTo(note.mesh.position);
+                    if (dist < 2.0) {
+                        this.showLore(note.data);
+                        break;
+                    }
+                }
+            }
+
+            showLore(data) {
+                this.currentLore = data;
+                this.controls.unlock();
+                document.getElementById('lore-title').textContent = data.title;
+                document.getElementById('lore-content').textContent = data.content;
+                document.getElementById('lore-ui').style.display = 'block';
+                document.getElementById('pause-screen').style.display = 'none';
+            }
+
+            closeLore() {
+                this.currentLore = null;
+                document.getElementById('lore-ui').style.display = 'none';
+                this.controls.lock();
             }
 
             onWindowResize() {
@@ -539,21 +883,73 @@
 
                 if (this.controls.isLocked) {
                     const isMoving = this.moveForward || this.moveBackward || this.moveLeft || this.moveRight;
+
+                    // Camera Bobbing
+                    if (isMoving) {
+                        const bobSpeed = this.isSprinting && this.stamina > 0 ? 15 : 10;
+                        const bobAmount = this.isSprinting && this.stamina > 0 ? 0.1 : 0.05;
+                        this.bobTime += delta * bobSpeed;
+                        this.camera.position.y = 1.6 + Math.sin(this.bobTime) * bobAmount;
+                    } else {
+                        this.camera.position.y += (1.6 - this.camera.position.y) * delta * 5;
+                    }
+
+                    // Flicker Flashlight
+                    if (Math.random() < 0.01) {
+                        this.flashlight.intensity = Math.random() * 500 + 500;
+                    } else {
+                        this.flashlight.intensity = 1000;
+                    }
+
+                    // Interaction check
+                    let canInteract = false;
+                    for (const note of this.loreNotes) {
+                        if (this.camera.position.distanceTo(note.mesh.position) < 2.0) {
+                            canInteract = true;
+                            break;
+                        }
+                    }
+                    document.getElementById('interaction-prompt').style.display = canInteract ? 'block' : 'none';
+
+                    // Sprinting and Stamina
+                    let currentSpeed = 40.0;
+                    if (this.isSprinting && isMoving && this.stamina > 0) {
+                        currentSpeed = 80.0;
+                        this.stamina -= 25 * delta;
+                        if (this.stamina < 0) this.stamina = 0;
+                    } else {
+                        this.stamina += 15 * delta;
+                        if (this.stamina > this.maxStamina) this.stamina = this.maxStamina;
+                    }
+
+                    // Heavy breathing sound when low stamina
+                    if (this.stamina < 30 && time > this.lastBreathTime + 2000) {
+                        this.playBreath();
+                        this.lastBreathTime = time;
+                    }
+                    document.getElementById('stamina-bar').style.width = `${(this.stamina / this.maxStamina) * 100}%`;
+
+                    // Footsteps
+                    const stepDelay = this.isSprinting && this.stamina > 0 ? 250 : 450;
                     if (isMoving && !this.isWalking) {
                         this.isWalking = true;
-                        this.footstepInterval = setInterval(() => this.playFootstep(), 400);
+                        this.startFootsteps(stepDelay);
                     } else if (!isMoving && this.isWalking) {
                         this.isWalking = false;
-                        clearInterval(this.footstepInterval);
+                        this.stopFootsteps();
+                    } else if (isMoving && this.lastStepDelay !== stepDelay) {
+                        this.stopFootsteps();
+                        this.startFootsteps(stepDelay);
                     }
+
                     this.velocity.x -= this.velocity.x * 10.0 * delta;
                     this.velocity.z -= this.velocity.z * 10.0 * delta;
                     this.direction.z = Number(this.moveForward) - Number(this.moveBackward);
                     this.direction.x = Number(this.moveRight) - Number(this.moveLeft);
                     this.direction.normalize();
-                    const speed = 50.0;
-                    if (this.moveForward || this.moveBackward) this.velocity.z -= this.direction.z * speed * delta;
-                    if (this.moveLeft || this.moveRight) this.velocity.x -= this.direction.x * speed * delta;
+
+                    if (this.moveForward || this.moveBackward) this.velocity.z -= this.direction.z * currentSpeed * delta;
+                    if (this.moveLeft || this.moveRight) this.velocity.x -= this.direction.x * currentSpeed * delta;
                     const oldPosition = this.camera.position.clone();
                     this.controls.moveRight(-this.velocity.x * delta);
                     if (this.checkCollisions(this.camera.position)) {
